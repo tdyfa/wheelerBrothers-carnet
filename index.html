@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>WheelerBrothers · le Carnet</title>
+<body>
+<p>WheelerBrothers a changé d’adresse.</p>
+<p><a id="ouvrir" href="https://wheelerbrothers.web.app/carnet/">Ouvrir le Carnet</a></p>
+<script>
+const ancienSite = 'https://tdyfa.github.io/wheelerBrothers-carnet/';
+async function retirer(inscription) {
+  if (!inscription || inscription.scope !== ancienSite) return;
+  await inscription.unregister();
+  if ('caches' in self) {
+    const noms = await caches.keys();
+    await Promise.all(noms.filter(n => n.startsWith('wb-carnet-v')).map(n => caches.delete(n)));
+  }
+}
+const lien = document.getElementById('ouvrir');
+lien.href += location.search + location.hash;
+async function nettoyer() {
+  if (!('serviceWorker' in navigator) || new URL('./', location.href).href !== ancienSite) return;
+  const inscription = await navigator.serviceWorker.getRegistration(ancienSite);
+  if (!inscription || !inscription.active) return;
+  const script = new URL(inscription.active.scriptURL);
+  if (script.origin + script.pathname === ancienSite + 'sw.js') await retirer(inscription);
+}
+// Un navigateur qui interdit l'accès au stockage ne doit pas bloquer le lien.
+Promise.race([nettoyer().catch(() => {}), new Promise(resolve => setTimeout(resolve, 600))])
+  .then(() => location.replace(lien.href));
+</script>
+</body>
+</html>
